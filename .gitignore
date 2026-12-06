@@ -2,3 +2,4 @@
 venv/
 .venv/
 data/
+!homework_7/data/
