@@ -41,3 +41,38 @@ Homework assignments for the subject Linux. Bioinformatics, SPbU, 2026
 https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_41/gencode.v41.basic.annotation.gff3.gz
 
 `gencode.sh` — из файла аннотации достаёт "левые" границы генов с `gene_type=unprocessed_pseudogene`: оставляет только нужные колонки (хромосома, начало, конец, цепь, имя гена), пересчитывает координаты в зависимости от цепи (+/-) и сохраняет результат в `terminal_task/results/result.tsv`.
+
+## Домашняя работа 7
+
+Nextflow-пайплайн для обработки парных FASTQ-файлов: контроль качества, выравнивание на референс и фильтрация выравниваний по MAPQ.
+
+`main.nf` — пайплайн из шести процессов:
+1. `FASTQC` — отчёт о качестве для каждого FASTQ-файла.
+2. `MULTIQC` — собирает все отчёты FastQC в один общий отчёт.
+3. `BWA_INDEX` — строит индекс референсного генома (bwa-mem2 index).
+4. `BWA_MEM` — выравнивает чтения каждого образца на референс (bwa-mem2 mem) и сохраняет отсортированный BAM (samtools sort).
+5. `SAMTOOLS_FILTER` — оставляет выравнивания с MAPQ не ниже порога (samtools view -q).
+6. `SAMTOOLS_INDEX` — создаёт индекс отфильтрованного BAM (samtools index).
+
+`samplesheet.csv` — список образцов: имя образца и пути к паре FASTQ-файлов (R1, R2).
+
+Данные (`data/`): тестовый набор SARS-CoV-2 из nf-core/test-datasets — референсный геном `genome.fasta` и два образца по 100 пар чтений.
+
+Запуск из этой директории (нужны Nextflow и Docker):
+
+```bash
+nextflow run main.nf -with-docker \
+  --samplesheet samplesheet.csv \
+  --genome data/genome.fasta \
+  --outdir results \
+  --min_mapq 20
+```
+
+Параметры: `--samplesheet` (список образцов), `--genome` (референс в FASTA), `--outdir` (каталог результатов), `--min_mapq` (порог MAPQ, по умолчанию 20).
+
+Результаты в `results/`:
+- `fastqc/` — отчёты FastQC;
+- `multiqc/` — общий отчёт MultiQC;
+- `bwa_index/` — индекс BWA-MEM2;
+- `bam/` — BAM-файлы после выравнивания;
+- `filtered/` — отфильтрованные BAM-файлы и их индексы (`.bai`).
